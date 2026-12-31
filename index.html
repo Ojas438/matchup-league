@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Matchup League</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171412);--ink:light-dark(#1b1614,#f7f1ed);--mute:light-dark(#645a55,#b9aea8);--line:light-dark(#e4dcd7,#3a332f);--soft:light-dark(#f6f0ec,#231e1b);--you:#ff6a45;--foe:#2440d8;--sun:#ffd43b;--up:light-dark(#2440d8,#9fb0ff);--down:light-dark(#b8300d,#ff9b7f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+h2{font-size:24px;line-height:1.1;font-weight:800}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;padding:0 16px;font-weight:700;cursor:pointer;background:var(--soft)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px;box-shadow:0 0 0 2px #1b1614}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+.up{color:var(--up)}.down{color:var(--down)}small,.m{color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:12px}
+.top h1{font-size:20px;font-weight:800;line-height:1.1}
+#vs{display:grid;grid-template-columns:1fr 1fr;position:relative}
+.side{padding:20px max(16px,4vw) 0;min-height:290px;display:flex;flex-direction:column}
+.side.y{background:var(--you);color:#1b1614}.side.f{background:var(--foe);color:#fff;text-align:right;align-items:flex-end}
+.side b{font-size:18px}.side .cash{font-size:clamp(32px,7vw,64px);font-weight:800;line-height:1.05;letter-spacing:-.02em}
+.side p{font-size:14px;max-width:32ch}.side svg{width:min(80%,210px);margin-top:auto;display:block}
+.dot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;background:var(--sun);color:#1b1614;display:grid;place-items:center;font-weight:800;font-size:20px}
+.bar{background:#1b1614;color:#fff}.bar .w{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding-block:14px}
+.days{display:flex;gap:5px;flex:1 1 230px}.days span{flex:1;text-align:center;font-size:13px;border-top:5px solid #554a44;padding-top:4px;color:#cfc4be}
+.days .on{border-color:var(--sun);color:#fff}
+.go{background:var(--sun);color:#1b1614;padding-inline:22px;flex:none}
+#msg{flex:1 1 100%;font-weight:500}
+</style>
+<header class="w top"><h1>Matchup League</h1><small id="wk"></small></header>
+<section id="vs" aria-label="This week's matchup"></section>
+<div class="bar"><div class="w"><p id="msg" aria-live="polite"></p><div class="days" id="days"></div><button class="go" id="go" data-a="go"></button></div></div>
+<style>
+main{display:grid;gap:36px;padding-block:28px 48px}
+@media(min-width:960px){main{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mk{border-bottom:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
+.mk h3{font-size:16px;font-weight:500;line-height:1.3}
+.yn{display:flex;gap:6px;flex-wrap:wrap}.yn button{padding:0 12px;min-width:76px}.yn button[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+.tk{grid-column:1/-1;background:var(--soft);border-radius:12px;padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tk button{background:var(--bg)}.tk .buy{background:var(--you);color:#1b1614}.tk p{flex:1 1 100%;font-size:15px}
+.tk input{width:96px;height:44px;border:2px solid var(--ink);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px}
+aside{display:grid;gap:36px}
+@media(max-width:600px){.mk{grid-template-columns:minmax(0,1fr)}.yn button{flex:1}}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:10px 0}
+.row>span:last-child,.row>button{flex:none;text-align:right}
+.row.me{font-weight:700}.row svg{width:38px;flex:none}.row>div{flex:1}
+</style>
+<main class="w">
+<section><h2>Markets</h2><p class="m">Real questions and live prices from Polymarket, played with fake money. A 60¢ share pays $1 if you're right and nothing if you're wrong.</p>
+<div class="chips" id="chips"></div><div id="mks"></div></section>
+<aside>
+<section><h2>Your picks</h2><p class="m" id="need"></p><div id="mine"></div></section>
+<section><h2 id="fh"></h2><div id="theirs"></div></section>
+<section><h2>Standings</h2><div id="table"></div></section>
+<section><h2>Other games this week</h2><div id="games"></div></section>
+<section><h2>Your accuracy</h2><div id="acc"></div></section>
+<section><h2>The bots</h2><div id="bots"></div></section>
+<section><h2>Bot head start</h2><p class="m">Extra cash for every bot, starting next week.</p><div class="chips" id="hard"></div></section>
+<section><h2>Rules</h2><p>You get a fresh $1,000 of fake money each week, and can put up to $250 in one market. Make at least 5 picks, or lose $50 for each one you're short. Put at least $600 to work, or lose whatever part of it you didn't use. After 7 days, open picks count at their sell price. The best record after 4 weeks wins, and total profit breaks ties.</p><p class="m">Not connected to or endorsed by Polymarket.</p></section>
+<button data-a="reset" id="reset">Start a new season</button>
+</aside></main>
+<script>
+{
+/* ---------- THE BOTS: change these to change how they play ----------
+   Every bot scores each possible pick, then buys its top scores.
+   price = cost in cents (1-99), move = cents gained today.
+   picks = how many markets it buys in a week, spend = dollars in each one. */
+const BOTS=[
+ {name:'Favorite Fred', rule:'Buys near-sure things, around 88¢.', picks:6, spend:160, score:(price,move)=>-Math.abs(price-88)},
+ {name:'Longshot Lucy', rule:'Buys long shots, around 15¢.', picks:8, spend:120, score:(price,move)=>-Math.abs(price-15)},
+ {name:'Momentum Max', rule:'Buys whatever rose the most today.', picks:6, spend:160, score:(price,move)=>move},
+ {name:'Contrarian Cam', rule:'Buys whatever fell the most today.', picks:6, spend:160, score:(price,move)=>-move},
+ {name:'Index Ivy', rule:'Spreads $50 across up to 20 markets.', picks:20, spend:50, score:(price,move,side)=>side===0?1:0},
+ {name:'Steady Sam', rule:'Buys solid favorites, around 70¢.', picks:6, spend:160, score:(price,move)=>-Math.abs(price-70)},
+ {name:'Coinflip Kit', rule:'Buys toss-ups, around 50¢.', picks:6, spend:160, score:(price,move)=>-Math.abs(price-50)}
+];
+const START=1000,CAP=250,MINP=5,FINE=50,MINUSE=600,WEEKS=4,DAYMS=864e5,KEY='matchup-league-live-1',TOPICS=['Sports','Culture','Tech','Crypto','Weather'];
+const $=i=>document.getElementById(i),sum=a=>a.reduce((x,y)=>x+y,0);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const usd=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US'),chg=n=>Math.round(n)===0?'$0':(n>0?'+':'')+usd(n);
+const cls=n=>Math.round(n)>0?'up':Math.round(n)<0?'down':'',c=n=>Math.round(n)+'¢';
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const name=i=>i===0?'You':BOTS[i-1].name;
+
+let S,board=[],state='loading',cat='All',tk=null,amt='100',reset=false,busy=false;
+/* You buy at the asking price and sell at the bid, like a real market. */
+const buyP=(m,s)=>s===0?m.ask:100-m.bid,sellP=(m,s)=>m.closed?m.p[s]:s===0?m.bid:100-m.ask;
+const worth=p=>p.done?0:p.sh*sellP(S.mk[p.m],p.s)/100;
+const total=i=>S.pl[i].cash+sum(S.pl[i].pos.map(worth));
+const openCost=(i,m)=>sum(S.pl[i].pos.filter(p=>p.m===m&&!p.done).map(p=>p.cost));
+const count=i=>new Set(S.pl[i].pos.map(p=>p.m)).size,used=i=>sum(S.pl[i].pos.map(p=>p.cost));
+const started=m=>m.closed||m.end<=Date.now();
+const buy=(i,m,s,a)=>{const P=S.pl[i],pr=buyP(m,s),o=P.pos.find(p=>p.m===m.id&&p.s===s&&!p.done);S.mk[m.id]=m;P.cash-=a;
+ if(o){o.sh+=a*100/pr;o.cost+=a}else P.pos.push({m:m.id,s,sh:a*100/pr,cost:a,at:pr})};
+/* Bots buy half their picks at the start, then a few more each new day. */
+const today=()=>new Date().toDateString();
+const botsPlay=()=>{const open=board.filter(m=>!started(m)&&m.end<S.end);if(!open.length||S.botDay===today())return;const first=!S.botDay;S.botDay=today();
+ BOTS.forEach((b,i)=>{let n=Math.min(b.picks-count(i+1),Math.ceil(b.picks/(first?2:6)));const have=new Set(S.pl[i+1].pos.map(p=>p.m));
+  const opts=open.flatMap(m=>[0,1].map(s=>({m,s,v:b.score(buyP(m,s),s?-m.chg:m.chg,s)}))).sort((x,y)=>y.v-x.v);
+  for(const o of opts){if(n<1||S.pl[i+1].cash<b.spend)break;if(!have.has(o.m.id)){have.add(o.m.id);buy(i+1,o.m,o.s,b.spend);n--}}})};
+const pairs=()=>{const r=S.order.slice(1),k=S.week-1,a=[S.order[0],...r.slice(k),...r.slice(0,k)];return[0,1,2,3].map(i=>[a[i],a[7-i]])};
+const foe=()=>{const p=pairs().find(p=>p.includes(0));return p[0]===0?p[1]:p[0]};
+const newWeek=()=>{S.start=Date.now();S.end=S.start+7*DAYMS;S.phase='play';S.mk={};S.botDay='';S.fin=null;S.bonus=S.head;
+ S.pl=Array.from({length:8},(_,i)=>({cash:START+(i?S.bonus:0),pos:[]}));S.msg=`Week ${S.week}: you're facing ${name(foe())}.`;botsPlay()};
+const newSeason=()=>{S={week:1,head:S?.head??100,order:[0,...shuf([1,2,3,4,5,6,7])],rec:Array.from({length:8},()=>({w:0,l:0,t:0,p:0})),log:[]};newWeek()};
+const rank=()=>S.rec.map((r,i)=>({...r,i})).sort((a,b)=>(b.w+b.t/2)-(a.w+a.t/2)||b.p-a.p);
+const settle=()=>{let n=0,g=0;S.pl.forEach((P,i)=>P.pos.forEach(p=>{const m=S.mk[p.m];if(!p.done&&m.closed){p.got=p.sh*m.p[p.s]/100;P.cash+=p.got;p.done='end';if(!i){n++;g+=p.got-p.cost;if(m.p[p.s]!==50)S.log.push([p.at,m.p[p.s]>50?1:0])}}}));
+ if(n)S.msg=`${n} of your picks finished: ${chg(g)}.`};
+const finish=()=>{
+ const short=Math.max(0,MINP-count(0))*FINE,idle=Math.max(0,MINUSE-used(0));S.pl[0].cash-=short+idle;S.fin=S.pl.map((_,i)=>total(i));
+ pairs().forEach(([a,b])=>{const d=Math.round(S.fin[a])-Math.round(S.fin[b]);if(!d){S.rec[a].t++;S.rec[b].t++}else{S.rec[d>0?a:b].w++;S.rec[d>0?b:a].l++}});
+ S.fin.forEach((v,i)=>S.rec[i].p+=v-START-(i?S.bonus:0));
+ const f=foe(),d=Math.round(S.fin[0])-Math.round(S.fin[f]),late=S.week===WEEKS;S.phase=late?'over':'done';
+ S.msg=(d>0?`You beat ${name(f)} by ${usd(d)}.`:d<0?`${name(f)} beat you by ${usd(-d)}.`:`You tied ${name(f)}.`)+(short+idle?` That includes ${usd(short+idle)} in penalties.`:'')+(late?` Season over: ${rank()[0].i===0?'you won the league':name(rank()[0].i)+' won the league, and you finished number '+(rank().findIndex(r=>r.i===0)+1)}.`:'')};
+const get=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.json()};
+const refresh=async()=>{if(busy)return;busy=true;
+ try{board=await get('/api/markets');state='ok';if(!S)newSeason();
+  if(S.phase==='play'){const ids=[...new Set(S.pl.flatMap(P=>P.pos.filter(p=>!p.done).map(p=>p.m)))];let ok=true;
+   if(ids.length){const got=await get('/api/markets?ids='+ids.join(','));got.forEach(m=>{if(S.mk[m.id])S.mk[m.id]={...S.mk[m.id],p:m.p,bid:m.bid,ask:m.ask,closed:m.closed}});ok=got.length>0}
+   settle();if(Date.now()>=S.end){if(ok)finish()}else botsPlay()}
+ }catch{state='bad'}busy=false;render()};
+const COL=['#fff','#ffd43b','#ff8fc0','#ff6a45','#8fe3d2','#cdb8ff','#ffb35c','#b9e769'];
+const face=i=>{const c=COL[i],k='#1b1614';
+ if(i===0)return`<svg viewBox="0 0 200 150" aria-hidden="true"><path d="M30 150q6-38 70-38t70 38z" fill="${k}"/><rect x="58" y="34" width="84" height="92" rx="40" fill="#ffe3d3"/><path d="M118 34q24 8 24 40v14q0 30-26 37 10-40 2-91z" fill="#f4c3aa"/><path d="M54 62q0-46 46-46t46 46z" fill="${k}"/><path d="M50 58h70q34 0 40 12H50z" fill="#fff"/><circle cx="84" cy="84" r="5"/><circle cx="116" cy="84" r="5"/><path d="M84 103q16 12 32 0" fill="none" stroke="${k}" stroke-width="5" stroke-linecap="round"/></svg>`;
+ const eye=[,'<path d="M70 72h22M108 72h22"/>','<path d="M81 60l4 9 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1zM119 60l4 9 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#1b1614" stroke="none"/>','<path d="M72 80l10-12 10 12M108 80l10-12 10 12"/>','<path d="M70 64l22 9M130 64l-22 9M81 80v1M119 80v1"/>','<circle cx="81" cy="74" r="12"/><circle cx="119" cy="74" r="12"/><path d="M93 74h14"/>','<path d="M81 70v8M119 70v8"/>','<path d="M81 70v8M110 74h18"/>'][i];
+ const mouth=[,'M84 102h32','M80 98q20 20 40 0','M82 104l12-8 12 8 12-8','M82 106q18-12 36 0','M88 102h24','M82 99q18 12 36 0','M84 104l32-7'][i];
+ return`<svg viewBox="0 0 200 150" aria-hidden="true"><path d="M34 150q0-24 26-24h80q26 0 26 24z" fill="${k}"/><path d="M100 36V16" stroke="${k}" stroke-width="6"/><circle cx="100" cy="13" r="9" fill="${c}" stroke="${k}" stroke-width="4"/><rect x="34" y="62" width="14" height="32" rx="5" fill="${k}"/><rect x="152" y="62" width="14" height="32" rx="5" fill="${k}"/><rect x="46" y="34" width="108" height="92" rx="20" fill="${c}" stroke="${k}" stroke-width="5"/><path d="M136 37q15 3 15 18v50q0 15-15 18z" fill="${k}" opacity=".16"/><g fill="none" stroke="${k}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${eye}<path d="${mouth}"/></g></svg>`};
+
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const when=m=>{if(m.closed)return'Finished';if(m.end<=Date.now())return m.game?'Playing now':'Waiting for the result';const t=new Date(m.end).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'});return(m.game?'Starts ':'Ends ')+t};
+const err=()=>{const n=+amt,m=tk.m,room=CAP-openCost(0,m.id);return started(m)?'Too late, this one has started.':!(n>=1)?'Enter at least $1.':n>room+.001?(room<1?`You've hit the ${usd(CAP)} limit here.`:`You can add up to ${usd(Math.floor(room))} here.`):n>S.pl[0].cash+.001?`You have ${usd(Math.floor(S.pl[0].cash))} cash left.`:''};
+const quote=()=>err()||`${usd(+amt)} on ${tk.m.o[tk.s]} at ${c(buyP(tk.m,tk.s))} pays ${usd(+amt*100/buyP(tk.m,tk.s))} if you're right.`;
+const ticket=()=>`<div class="tk"><p id="quote">${esc(quote())}</p>${[50,100,250].map(n=>`<button data-a="amt" data-v="${n}" id="a${n}">$${n}</button>`).join('')}<label for="amt">$ <input id="amt" inputmode="decimal" value="${amt.replace(/[^\d.]/g,'')}" aria-label="Amount in dollars"></label><button class="buy" id="buy" data-a="buy" ${err()?'disabled':''}>Buy ${esc(tk.m.o[tk.s])}</button></div>`;
+const posRow=(p,k)=>{const m=S.mk[p.m],v=p.done?p.got:worth(p),g=v-p.cost,mine=k>=0;
+ if(!mine&&S.phase==='play'&&!started(m))return`<div class="row"><div>Hidden pick<br><small>Shows when it starts or ends</small></div><span>${usd(p.cost)}</span></div>`;
+ return`<div class="row"><div>${esc(m.q)}<br><small>${esc(m.o[p.s])}, ${usd(p.cost)} in, ${p.done==='end'?(p.got>0?'won':'lost'):p.done?'sold':when(m).toLowerCase()}</small></div><span><b>${usd(v)}</b><br><small class="${cls(g)}">${chg(g)}</small></span>${mine&&!p.done&&S.phase==='play'?`<button data-a="sell" data-v="${k}" id="s${k}">Sell</button>`:''}</div>`};
+const render=()=>{
+ if(!S){$('msg').textContent=state==='bad'?"Couldn't load live prices.":'Loading live prices.';$('go').textContent='Try again';return}
+ const id=document.activeElement?.id,f=foe(),play=S.phase==='play',T=i=>S.fin?S.fin[i]:total(i),left=Math.max(0,S.end-Date.now());
+ $('wk').textContent=`Week ${S.week} of ${WEEKS}, fake money only`;
+ $('vs').innerHTML=`<div class="side y"><b>You</b><div class="cash">${usd(T(0))}</div><p>${usd(S.pl[0].cash)} in cash</p>${face(0)}</div><div class="side f"><b>${name(f)}</b><div class="cash">${usd(T(f))}</div><p>${BOTS[f-1].rule}</p>${face(f)}</div><div class="dot">vs</div>`;
+ $('msg').textContent=S.msg+(state==='bad'?" Couldn't load live prices, so these may be old.":'')+(play?` ${left>=DAYMS?Math.floor(left/DAYMS)+' days, ':''}${Math.floor(left%DAYMS/36e5)} hours left.`:'');
+ $('days').innerHTML=[0,1,2,3,4,5,6].map(i=>`<span class="${S.start+i*DAYMS<=Date.now()?'on':''}">${new Date(S.start+i*DAYMS).toLocaleDateString('en-US',{weekday:'short'})}</span>`).join('');
+ $('go').textContent=S.phase==='over'?'New season':S.phase==='done'?`Start week ${S.week+1}`:'Update prices';
+ $('chips').innerHTML=['All',...TOPICS].map(t=>`<button data-a="cat" data-v="${t}" id="c${t}" aria-pressed="${t===cat}">${t}</button>`).join('');
+ $('mks').innerHTML=board.filter(m=>(cat==='All'||m.t===cat)&&!started(m)).sort((a,b)=>a.end-b.end).map(m=>`<div class="mk"><div><h3>${esc(m.q)}</h3><small>${when(m)}${Math.round(m.chg)?`, ${esc(m.o[0])} ${m.chg>0?'up':'down'} ${c(Math.abs(m.chg))} today`:''}</small></div><div class="yn">${play?[0,1].map(s=>`<button data-a="open" data-m="${m.id}" data-s="${s}" id="o${m.id}-${s}" aria-expanded="${tk?.m.id===m.id&&tk.s===s}">${esc(m.o[s])} ${c(buyP(m,s))}</button>`).join(''):''}</div>${tk?.m.id===m.id&&play?ticket():''}</div>`).join('')||'<p class="m" style="padding:16px 0">Nothing open in this topic right now. Try another one.</p>';
+ const n=count(0),u=used(0);$('need').textContent=play?(n>=MINP&&u>=MINUSE?`${n} picks, ${usd(u)} used. You've met both minimums.`:`${n} of ${MINP} picks and ${usd(u)} of ${usd(MINUSE)} used so far.`):`${n} picks made.`;
+ $('mine').innerHTML=S.pl[0].pos.map((p,k)=>posRow(p,k)).join('');
+ $('fh').textContent=`${name(f)}'s picks`;$('theirs').innerHTML=S.pl[f].pos.map(p=>posRow(p)).join('')||'<p class="m">No picks yet.</p>';
+ $('table').innerHTML=rank().map((r,k)=>`<div class="row ${r.i?'':'me'}"><span>${k+1}</span><div>${name(r.i)}<br><small>${r.w} won, ${r.l} lost${r.t?`, ${r.t} tied`:''}</small></div><span class="${cls(r.p)}">${chg(r.p)}</span></div>`).join('');
+ $('games').innerHTML=pairs().filter(p=>!p.includes(0)).map(([a,b])=>`<div class="row"><div>${name(a)}<br>${name(b)}</div><span>${usd(T(a))}<br>${usd(T(b))}</span></div>`).join('');
+ const L=S.log;$('acc').innerHTML=L.length?[['Long shots, under 35¢',0,35],['Toss-ups, 35¢ to 65¢',35,65.01],['Favorites, over 65¢',65.01,101]].map(([t,a,b])=>{const x=L.filter(l=>l[0]>=a&&l[0]<b);return`<div class="row"><div>${t}<br><small>${x.length?`Price said ${Math.round(sum(x.map(l=>l[0]))/x.length)}%`:'No finished picks yet'}</small></div><span><b>${x.length?`${sum(x.map(l=>l[1]))} of ${x.length} hit`:''}</b></span></div>`}).join(''):'<p class="m">When your picks finish, this shows how often you were right compared with the price you paid.</p>';
+ $('hard').innerHTML=[0,100,200].map(h=>`<button data-a="head" data-v="${h}" id="h${h}" aria-pressed="${S.head===h}">${h?'+$'+h:'Even'}</button>`).join('');
+ $('bots').innerHTML=BOTS.map((b,i)=>`<div class="row">${face(i+1)}<div>${b.name}<br><small>${b.rule}</small></div></div>`).join('');
+ $('reset').textContent=reset?'Tap again to erase this season':'Start a new season';
+ if(id&&$(id)&&document.activeElement?.id!==id)$(id).focus({preventScroll:true});
+ save()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,v,m,s}=b.dataset,was=reset;reset=false;
+ if(a==='go'){tk=null;if(!S||S.phase==='play'){refresh();return}if(S.phase==='over')newSeason();else{S.week++;newWeek()}}
+ if(!S)return;
+ if(a==='cat'){cat=v;tk=null}
+ if(a==='open')tk=tk&&tk.m.id===m&&tk.s===+s?null:{m:board.find(x=>x.id===m),s:+s};
+ if(a==='amt')amt=v;
+ if(a==='head')S.head=+v;
+ if(a==='buy'&&tk&&!err()){buy(0,tk.m,tk.s,+amt);S.msg=`Bought ${usd(+amt)} of ${tk.m.o[tk.s]}.`;tk=null}
+ if(a==='sell'){const p=S.pl[0].pos[+v];if(p&&!p.done){p.got=worth(p);S.pl[0].cash+=p.got;p.done='sold';S.msg=`Sold for ${usd(p.got)}.`}}
+ if(a==='reset'){if(was){tk=null;newSeason();scrollTo(0,0)}else reset=true}
+ render()});
+document.addEventListener('input',e=>{if(e.target.id==='amt'){amt=e.target.value;$('quote').textContent=quote();$('buy').disabled=!!err()}});
+document.addEventListener('keydown',e=>{if(e.target.id==='amt'&&e.key==='Enter')$('buy').click()});
+try{S=JSON.parse(localStorage.getItem(KEY))||undefined}catch{}
+if(S&&(S.pl?.length!==8||!S.mk))S=undefined;
+render();refresh();
+setInterval(()=>{if(!document.hidden&&!tk)refresh()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!tk)refresh()});
+}
+</script></body></html>
