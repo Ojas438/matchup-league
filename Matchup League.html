@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Matchup League</title>
+<meta name="claude:search" content="A playable fake-money prediction market game. The player starts each week with $1,000 of pretend money, buys Yes or No on sample questions, and faces one robot opponent a week over a four-week season with standings. Coral and cobalt split scoreboard with robot faces. Similar to a prediction market mixed with fantasy sports.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171412);--ink:light-dark(#1b1614,#f7f1ed);--mute:light-dark(#645a55,#b9aea8);--line:light-dark(#e4dcd7,#3a332f);--soft:light-dark(#f6f0ec,#231e1b);--you:#ff6a45;--foe:#2440d8;--sun:#ffd43b;--up:light-dark(#2440d8,#9fb0ff);--down:light-dark(#b8300d,#ff9b7f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+h2{font-size:24px;line-height:1.1;font-weight:800}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;padding:0 16px;font-weight:700;cursor:pointer;background:var(--soft)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px;box-shadow:0 0 0 2px #1b1614}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+.up{color:var(--up)}.down{color:var(--down)}small,.m{color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:12px}
+.top h1{font-size:20px;font-weight:800;line-height:1.1}
+#vs{display:grid;grid-template-columns:1fr 1fr;position:relative}
+.side{padding:20px max(16px,4vw) 0;min-height:290px;display:flex;flex-direction:column}
+.side.y{background:var(--you);color:#1b1614}.side.f{background:var(--foe);color:#fff;text-align:right;align-items:flex-end}
+.side b{font-size:18px}.side .cash{font-size:clamp(32px,7vw,64px);font-weight:800;line-height:1.05;letter-spacing:-.02em}
+.side p{font-size:14px;max-width:32ch}.side svg{width:min(80%,210px);margin-top:auto;display:block}
+.dot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;background:var(--sun);color:#1b1614;display:grid;place-items:center;font-weight:800;font-size:20px}
+.bar{background:#1b1614;color:#fff}.bar .w{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding-block:14px}
+.days{display:flex;gap:5px;flex:1 1 230px}.days span{flex:1;text-align:center;font-size:13px;border-top:5px solid #554a44;padding-top:4px;color:#cfc4be}
+.days .on{border-color:var(--sun);color:#fff}
+.go{background:var(--sun);color:#1b1614;padding-inline:22px;flex:none}
+#msg{flex:1 1 100%;font-weight:500}
+</style>
+<header class="w top"><h1>Matchup League</h1><small id="wk"></small></header>
+<section id="vs" aria-label="This week's matchup"></section>
+<div class="bar"><div class="w"><p id="msg" aria-live="polite"></p><div class="days" id="days"></div><button class="go" id="go" data-a="go"></button></div></div>
+<style>
+main{display:grid;gap:36px;padding-block:28px 48px}
+@media(min-width:960px){main{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mk{border-bottom:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
+.mk h3{font-size:16px;font-weight:500;line-height:1.3}
+.mk svg{width:64px;height:20px;vertical-align:middle;margin-right:8px;overflow:visible}
+.yn{display:flex;gap:6px}.yn button{padding:0 12px;min-width:76px}.yn button[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+.tk{grid-column:1/-1;background:var(--soft);border-radius:12px;padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tk button{background:var(--bg)}.tk .buy{background:var(--you);color:#1b1614}.tk p{flex:1 1 100%;font-size:15px}
+.tk input{width:96px;height:44px;border:2px solid var(--ink);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px}
+aside{display:grid;gap:36px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:10px 0}
+.row>span:last-child,.row>button{flex:none;text-align:right}
+.row.me{font-weight:700}.row svg{width:38px;flex:none}.row>div{flex:1}
+</style>
+<main class="w">
+<section><h2>Markets</h2><p class="m">Practice questions with made-up prices. A 60¢ share pays $1 if you're right and nothing if you're wrong.</p>
+<div class="chips" id="chips"></div><div id="mks"></div></section>
+<aside>
+<section><h2>Your picks</h2><p class="m" id="need"></p><div id="mine"></div></section>
+<section><h2 id="fh"></h2><div id="theirs"></div></section>
+<section><h2>Standings</h2><div id="table"></div></section>
+<section><h2>Other games this week</h2><div id="games"></div></section>
+<section><h2>Your accuracy</h2><div id="acc"></div></section>
+<section><h2>The bots</h2><div id="bots"></div></section>
+<section><h2>Rules</h2><p>Everyone gets a fresh $1,000 of fake money each week. You can put up to $250 in one market. Make at least 5 picks, or lose $50 for each one you're short. On Sunday night, open picks count at their sell price. The best record after 4 weeks wins, and total profit breaks ties.</p></section>
+<button data-a="reset" id="reset">Start a new season</button>
+</aside></main>
+<script>
+{
+/* ---------- THE BOTS: change these to change how they play ----------
+   Every bot scores each possible pick, then buys its top scores.
+   price = cost in cents (1-99), move = cents gained in the last 5 days.
+   picks = how many markets it buys, spend = dollars in each one. */
+const BOTS=[
+ {name:'Favorite Fred', rule:'Buys near-sure things, around 88¢.', picks:6, spend:160, score:(price,move)=>-Math.abs(price-88)},
+ {name:'Longshot Lucy', rule:'Buys long shots, around 8¢.', picks:8, spend:120, score:(price,move)=>-Math.abs(price-8)},
+ {name:'Momentum Max', rule:'Buys whatever rose the most in 5 days.', picks:6, spend:160, score:(price,move)=>move},
+ {name:'Contrarian Cam', rule:'Buys whatever fell the most in 5 days.', picks:6, spend:160, score:(price,move)=>-move},
+ {name:'Index Ivy', rule:'Buys Yes on all 20 markets, $50 each.', picks:20, spend:50, score:(price,move,side)=>side==='Yes'?1:0},
+ {name:'Steady Sam', rule:'Buys solid favorites, around 70¢.', picks:6, spend:160, score:(price,move)=>-Math.abs(price-70)},
+ {name:'Coinflip Kit', rule:'Buys toss-ups, around 50¢.', picks:6, spend:160, score:(price,move)=>-Math.abs(price-50)}
+];
+const START=1000,CAP=250,MINP=5,FINE=50,WEEKS=4,PRE=5,KEY='matchup-league-1';
+const Q={Sports:['Home team wins the late game','The final goes to overtime','Total score goes over 220','The top seed gets knocked out','A rookie leads the team in scoring','The underdog covers the spread','The season record gets broken','The derby ends in a draw','The champion keeps the title'],
+Weather:['It snows in the capital','The storm gets a name','The city sets a record high','More than an inch of rain falls','The first frost arrives','The ski resort opens every run','Wind gusts pass 60 mph'],
+Culture:['A new song debuts at number one','The sequel opens above $50 million','The show gets another season','The album drops on time','The film wins best picture','The game passes a million players','The finale sets a viewer record','The tour adds more dates'],
+Tech:['The new phone gets announced','The rocket launches on schedule','The app hits number one','The big outage lasts over an hour','The robot finishes the race','The console sells out','The update ships this month'],
+Money:['Bitcoin closes higher','Gas prices fall','The stock index hits a record','The startup goes public','Gold closes higher','The two companies merge']};
+const DAY=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const $=i=>document.getElementById(i),R=Math.random,sum=a=>a.reduce((x,y)=>x+y,0);
+const usd=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US'),chg=n=>Math.round(n)===0?'$0':(n>0?'+':'')+usd(n);
+const cls=n=>Math.round(n)>0?'up':Math.round(n)<0?'down':'';
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const gauss=()=>Math.sqrt(-2*Math.log(1-R()))*Math.cos(2*Math.PI*R());
+const cdf=x=>{const t=1/(1+.2316419*Math.abs(x)),d=.3989423*Math.exp(-x*x/2)*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-d:d};
+const inv=p=>{let a=-6,b=6;for(let i=0;i<50;i++){const m=(a+b)/2;cdf(m)<p?a=m:b=m}return a};
+const name=i=>i===0?'You':BOTS[i-1].name;
+
+/* A fair random price: it drifts daily and lands on 0 or 100 when the market ends. */
+const makeMarkets=()=>{
+ const all=shuf(Object.entries(Q).flatMap(([t,a])=>a.map(q=>({t,q})))).slice(0,20),ps=shuf(all.map((_,i)=>(i+.5)/20));
+ return all.map((m,i)=>{const end=2+Math.floor(R()*11),D=end+PRE;let x=inv(ps[i])*Math.sqrt(D);const path=[];
+  for(let k=0;k<=7+PRE;k++){if(k>0&&k<=D)x+=gauss();path.push(k>=D?(x>0?100:0):Math.min(98,Math.max(2,Math.round(cdf(x/Math.sqrt(D-k))*100))))}
+  return{...m,end,path}})};
+const ended=m=>S.day>=m.end;
+const px=(m,side,d=S.day)=>side==='Yes'?m.path[d+PRE]:100-m.path[d+PRE];
+const buyP=(m,s)=>px(m,s)+1,sellP=(m,s)=>ended(m)?px(m,s):px(m,s)-1;
+const worth=p=>p.done?0:p.sh*sellP(S.mk[p.m],p.s)/100;
+const total=i=>S.pl[i].cash+sum(S.pl[i].pos.map(worth));
+const openCost=(i,m)=>sum(S.pl[i].pos.filter(p=>p.m===m&&!p.done).map(p=>p.cost));
+const count=i=>new Set(S.pl[i].pos.map(p=>p.m)).size;
+const buy=(i,m,s,amt)=>{const P=S.pl[i],pr=buyP(S.mk[m],s),o=P.pos.find(p=>p.m===m&&p.s===s&&!p.done);P.cash-=amt;
+ if(o){o.sh+=amt*100/pr;o.cost+=amt}else P.pos.push({m,s,sh:amt*100/pr,cost:amt,at:pr})};
+const botsPlay=()=>BOTS.forEach((b,i)=>{const c=S.mk.flatMap((m,k)=>['Yes','No'].map(s=>({k,s,v:b.score(buyP(m,s),px(m,s)-px(m,s,-PRE),s)}))).sort((a,z)=>z.v-a.v),seen=new Set();
+ for(const o of c){if(seen.size>=b.picks||S.pl[i+1].cash<b.spend)break;if(!seen.has(o.k)){seen.add(o.k);buy(i+1,o.k,o.s,b.spend)}}});
+const pairs=()=>{const r=S.order.slice(1),k=S.week-1,a=[S.order[0],...r.slice(k),...r.slice(0,k)];return[0,1,2,3].map(i=>[a[i],a[7-i]])};
+const foe=()=>{const p=pairs().find(p=>p.includes(0));return p[0]===0?p[1]:p[0]};
+const newWeek=()=>{S.day=0;S.phase='play';S.mk=makeMarkets();S.pl=Array.from({length:8},()=>({cash:START,pos:[]}));S.fin=null;botsPlay();S.msg=`Week ${S.week}: you're facing ${name(foe())}. Make at least ${MINP} picks.`};
+const newSeason=()=>{S={week:1,order:[0,...shuf([1,2,3,4,5,6,7])],rec:Array.from({length:8},()=>({w:0,l:0,t:0,p:0})),log:[]};newWeek()};
+const rank=()=>S.rec.map((r,i)=>({...r,i})).sort((a,b)=>(b.w+b.t/2)-(a.w+a.t/2)||b.p-a.p);
+const settle=()=>S.pl.forEach((P,i)=>P.pos.forEach(p=>{const m=S.mk[p.m];if(!p.done&&ended(m)){p.got=p.sh*px(m,p.s)/100;P.cash+=p.got;p.done='end'}}));
+const step=()=>{
+ if(S.phase==='over')return newSeason();
+ if(S.phase==='done'){S.week++;return newWeek()}
+ const before=total(0);S.day++;const n=S.mk.filter(m=>m.end===S.day).length;settle();
+ const mv=total(0)-before;S.msg=`${n} market${n===1?'':'s'} ended. You moved ${chg(mv)}.`;
+ if(S.day<7)return;
+ const seen=new Set();S.pl[0].pos.forEach(p=>{const m=S.mk[p.m],k=p.m+p.s;if(ended(m)&&!seen.has(k)){seen.add(k);S.log.push([p.at,px(m,p.s)===100?1:0])}});
+ const short=Math.max(0,MINP-count(0));S.pl[0].cash-=short*FINE;
+ S.fin=S.pl.map((_,i)=>total(i));
+ pairs().forEach(([a,b])=>{const d=Math.round(S.fin[a])-Math.round(S.fin[b]);if(!d){S.rec[a].t++;S.rec[b].t++}else{S.rec[d>0?a:b].w++;S.rec[d>0?b:a].l++}});
+ S.fin.forEach((v,i)=>S.rec[i].p+=v-START);
+ const f=foe(),d=Math.round(S.fin[0])-Math.round(S.fin[f]),late=S.week===WEEKS;S.phase=late?'over':'done';
+ S.msg=(d>0?`You beat ${name(f)} by ${usd(d)}.`:d<0?`${name(f)} beat you by ${usd(-d)}.`:`You tied ${name(f)}.`)+(short?` You lost ${usd(short*FINE)} for making only ${count(0)} picks.`:'')+(late?` Season over: ${rank()[0].i===0?'you won the league':name(rank()[0].i)+' won the league, and you finished number '+(rank().findIndex(r=>r.i===0)+1)}.`:'');
+};
+
+const COL=['#fff','#ffd43b','#ff8fc0','#ff6a45','#8fe3d2','#cdb8ff','#ffb35c','#b9e769'];
+const face=i=>{const c=COL[i],k='#1b1614';
+ if(i===0)return`<svg viewBox="0 0 200 150" aria-hidden="true"><path d="M30 150q6-38 70-38t70 38z" fill="${k}"/><rect x="58" y="34" width="84" height="92" rx="40" fill="#ffe3d3"/><path d="M118 34q24 8 24 40v14q0 30-26 37 10-40 2-91z" fill="#f4c3aa"/><path d="M54 62q0-46 46-46t46 46z" fill="${k}"/><path d="M50 58h70q34 0 40 12H50z" fill="#fff"/><circle cx="84" cy="84" r="5"/><circle cx="116" cy="84" r="5"/><path d="M84 103q16 12 32 0" fill="none" stroke="${k}" stroke-width="5" stroke-linecap="round"/></svg>`;
+ const eye=[,'<path d="M70 72h22M108 72h22"/>','<path d="M81 60l4 9 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1zM119 60l4 9 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#1b1614" stroke="none"/>','<path d="M72 80l10-12 10 12M108 80l10-12 10 12"/>','<path d="M70 64l22 9M130 64l-22 9M81 80v1M119 80v1"/>','<circle cx="81" cy="74" r="12"/><circle cx="119" cy="74" r="12"/><path d="M93 74h14"/>','<path d="M81 70v8M119 70v8"/>','<path d="M81 70v8M110 74h18"/>'][i];
+ const mouth=[,'M84 102h32','M80 98q20 20 40 0','M82 104l12-8 12 8 12-8','M82 106q18-12 36 0','M88 102h24','M82 99q18 12 36 0','M84 104l32-7'][i];
+ return`<svg viewBox="0 0 200 150" aria-hidden="true"><path d="M34 150q0-24 26-24h80q26 0 26 24z" fill="${k}"/><path d="M100 36V16" stroke="${k}" stroke-width="6"/><circle cx="100" cy="13" r="9" fill="${c}" stroke="${k}" stroke-width="4"/><rect x="34" y="62" width="14" height="32" rx="5" fill="${k}"/><rect x="152" y="62" width="14" height="32" rx="5" fill="${k}"/><rect x="46" y="34" width="108" height="92" rx="20" fill="${c}" stroke="${k}" stroke-width="5"/><path d="M136 37q15 3 15 18v50q0 15-15 18z" fill="${k}" opacity=".16"/><g fill="none" stroke="${k}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${eye}<path d="${mouth}"/></g></svg>`};
+
+let S,cat='All',tk=null,amt='100';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const cost=p=>p.cost,when=m=>ended(m)?`Ended: ${m.path[S.day+PRE]===100?'Yes':'No'}`:m.end>7?'Ends after this week':m.end===7?'Ends Sun night':`Ends ${DAY[m.end]}`;
+const spark=m=>{const a=m.path.slice(0,S.day+PRE+1);return`<svg viewBox="0 0 12 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${a.map((v,i)=>i+','+(100-v)).join(' ')}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`};
+const err=()=>{const n=+amt,m=tk.m,room=CAP-openCost(0,m);return!(n>=1)?'Enter at least $1.':n>room+.001?(room<1?`You've hit the ${usd(CAP)} limit here.`:`You can add up to ${usd(Math.floor(room))} here.`):n>S.pl[0].cash+.001?`You have ${usd(Math.floor(S.pl[0].cash))} cash left.`:''};
+const quote=()=>{const m=S.mk[tk.m],p=buyP(m,tk.s),e=err();return e||`${usd(+amt)} on ${tk.s} at ${p}¢ pays ${usd(+amt*100/p)} if you're right.`};
+const ticket=()=>`<div class="tk"><p id="quote">${quote()}</p>${[50,100,250].map(n=>`<button data-a="amt" data-v="${n}" id="a${n}">$${n}</button>`).join('')}<label for="amt">$ <input id="amt" inputmode="decimal" value="${amt.replace(/[^\d.]/g,'')}" aria-label="Amount in dollars"></label><button class="buy" id="buy" data-a="buy" ${err()?'disabled':''}>Buy ${tk.s}</button></div>`;
+const posRow=(p,sell,k)=>{const m=S.mk[p.m],v=p.done?p.got:worth(p),g=v-p.cost;return`<div class="row"><div>${m.q}<br><small>${p.s}, ${usd(p.cost)} in${p.done==='end'?`, ${p.got>0?'won':'lost'}`:p.done?', sold':''}</small></div><span><b>${usd(v)}</b><br><small class="${cls(g)}">${chg(g)}</small></span>${sell&&!p.done&&S.phase==='play'?`<button data-a="sell" data-v="${k}" id="s${k}">Sell</button>`:''}</div>`};
+const render=()=>{
+ const id=document.activeElement?.id,f=foe(),play=S.phase==='play',T=i=>S.fin?S.fin[i]:total(i);
+ $('wk').textContent=`Week ${S.week} of ${WEEKS}, fake money only`;
+ $('vs').innerHTML=`<div class="side y"><b>You</b><div class="cash">${usd(T(0))}</div><p>${usd(S.pl[0].cash)} in cash</p>${face(0)}</div><div class="side f"><b>${name(f)}</b><div class="cash">${usd(T(f))}</div><p>${BOTS[f-1].rule}</p>${face(f)}</div><div class="dot">vs</div>`;
+ $('msg').textContent=S.msg;
+ $('days').innerHTML=DAY.map((d,i)=>`<span class="${i<=S.day?'on':''}">${d}</span>`).join('');
+ $('go').textContent=S.phase==='over'?'New season':S.phase==='done'?`Start week ${S.week+1}`:S.day===6?'Finish the week':`Skip to ${DAY[S.day+1]}`;
+ $('chips').innerHTML=['All',...Object.keys(Q)].map(c=>`<button data-a="cat" data-v="${c}" id="c${c}" aria-pressed="${c===cat}">${c}</button>`).join('');
+ $('mks').innerHTML=S.mk.map((m,i)=>({m,i})).filter(o=>cat==='All'||o.m.t===cat).sort((a,b)=>ended(a.m)-ended(b.m)).map(({m,i})=>`<div class="mk"><div><h3>${m.q}</h3><small>${spark(m)}${when(m)}</small></div><div class="yn">${ended(m)||!play?'':['Yes','No'].map(s=>`<button data-a="open" data-m="${i}" data-s="${s}" id="o${i}${s}" aria-expanded="${tk?.m===i&&tk.s===s}">${s} ${buyP(m,s)}¢</button>`).join('')}</div>${tk?.m===i&&play&&!ended(m)?ticket():''}</div>`).join('')||'<p class="m" style="padding:16px 0">No markets in this topic this week. Try another one.</p>';
+ const n=count(0);$('need').textContent=n>=MINP?`${n} picks made. You've met the minimum.`:play?`${n} of ${MINP} picks made. Tap Yes or No on a market to add one.`:`${n} picks made.`;
+ $('mine').innerHTML=S.pl[0].pos.map((p,k)=>posRow(p,true,k)).join('');
+ $('fh').textContent=`${name(f)}'s picks`;
+ $('theirs').innerHTML=S.day===0?'<p class="m">Hidden until Tuesday, so you can\'t copy them.</p>':S.pl[f].pos.slice().sort((a,b)=>worth(b)-worth(a)).slice(0,8).map(p=>posRow(p)).join('')+(S.pl[f].pos.length>8?`<p class="m">And ${S.pl[f].pos.length-8} more.</p>`:'');
+ $('table').innerHTML=rank().map((r,k)=>`<div class="row ${r.i?'':'me'}"><span>${k+1}</span><div>${name(r.i)}<br><small>${r.w} won, ${r.l} lost${r.t?`, ${r.t} tied`:''}</small></div><span class="${cls(r.p)}">${chg(r.p)}</span></div>`).join('');
+ $('games').innerHTML=pairs().filter(p=>!p.includes(0)).map(([a,b])=>`<div class="row"><div>${name(a)}<br>${name(b)}</div><span>${usd(T(a))}<br>${usd(T(b))}</span></div>`).join('');
+ const L=S.log;$('acc').innerHTML=L.length?[['Long shots, under 35¢',0,35],['Toss-ups, 35¢ to 65¢',35,66],['Favorites, over 65¢',66,101]].map(([t,a,b])=>{const x=L.filter(l=>l[0]>=a&&l[0]<b);return`<div class="row"><div>${t}<br><small>${x.length?`Price said ${Math.round(sum(x.map(l=>l[0]))/x.length)}%`:'No finished picks yet'}</small></div><span><b>${x.length?`${sum(x.map(l=>l[1]))} of ${x.length} hit`:''}</b></span></div>`}).join(''):'<p class="m">Finish a week to see how often your picks hit compared with the price you paid.</p>';
+ $('bots').innerHTML=BOTS.map((b,i)=>`<div class="row">${face(i+1)}<div>${b.name}<br><small>${b.rule}</small></div></div>`).join('');
+ $('reset').textContent=reset?'Tap again to erase this season':'Start a new season';
+ if(id&&$(id)&&document.activeElement?.id!==id)$(id).focus({preventScroll:true});
+ save();
+};
+let reset=false;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,v,m,s}=b.dataset,was=reset;reset=false;
+ if(a==='go'){tk=null;step()}
+ if(a==='cat'){cat=v;tk=null}
+ if(a==='open')tk=tk&&tk.m===+m&&tk.s===s?null:{m:+m,s};
+ if(a==='amt')amt=v;
+ if(a==='buy'&&tk&&!err()){buy(0,tk.m,tk.s,+amt);S.msg=`Bought ${usd(+amt)} of ${tk.s} on "${S.mk[tk.m].q}".`;tk=null}
+ if(a==='sell'){const p=S.pl[0].pos[+v];if(p&&!p.done){p.got=worth(p);S.pl[0].cash+=p.got;p.done='sold';S.msg=`Sold for ${usd(p.got)}.`}}
+ if(a==='reset'){if(was){tk=null;newSeason();scrollTo(0,0)}else reset=true}
+ render()});
+document.addEventListener('input',e=>{if(e.target.id==='amt'){amt=e.target.value;$('quote').textContent=quote();$('buy').disabled=!!err()}});
+document.addEventListener('keydown',e=>{if(e.target.id==='amt'&&e.key==='Enter')$('buy').click()});
+try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
+if(!S?.mk||S.pl?.length!==8)newSeason();
+render();
+}
+</script></body></html>
