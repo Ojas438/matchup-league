@@ -54,7 +54,7 @@ aside{display:grid;gap:36px}
 </style>
 <main class="w">
 <section><h2>Markets</h2><p class="m">Real questions and live prices from Polymarket, played with fake money. A 60¢ share pays $1 if you're right and nothing if you're wrong.</p>
-<div class="chips" id="chips"></div><div id="mks"></div></section>
+<div class="chips" id="chips"></div><div id="mks"></div><button id="more" data-a="more" style="margin-top:16px" hidden></button></section>
 <aside>
 <section><h2>Your picks</h2><p class="m" id="need"></p><button id="auto" data-a="auto" style="margin-top:12px">Pick for me</button><div id="mine"></div></section>
 <section><h2 id="fh"></h2><div id="theirs"></div></section>
@@ -81,7 +81,7 @@ const BOTS=[
  {name:'Steady Sam', rule:'Buys solid favorites, around 70¢.', picks:6, spend:160, score:(price,move)=>-Math.abs(price-70)},
  {name:'Coinflip Kit', rule:'Buys toss-ups, around 50¢.', picks:6, spend:160, score:(price,move)=>-Math.abs(price-50)}
 ];
-const START=1000,CAP=250,MINP=5,FINE=50,MINUSE=600,WEEKS=4,DAYMS=864e5,KEY='matchup-league-live-1',TOPICS=['Sports','Culture','Tech','Crypto','Weather'];
+const START=1000,CAP=250,MINP=5,FINE=50,MINUSE=600,WEEKS=4,DAYMS=864e5,KEY='matchup-league-live-1',TOPICS=['Sports','Esports','Culture','Tech','Crypto','Stocks','Weather'],PAGE=12;
 const $=i=>document.getElementById(i),sum=a=>a.reduce((x,y)=>x+y,0);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const usd=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US'),chg=n=>Math.round(n)===0?'$0':(n>0?'+':'')+usd(n);
@@ -89,7 +89,7 @@ const cls=n=>Math.round(n)>0?'up':Math.round(n)<0?'down':'',c=n=>Math.round(n)+'
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const name=i=>i===0?'You':BOTS[i-1].name;
 
-let S,board=[],state='loading',cat='All',tk=null,amt='100',reset=false,busy=false;
+let S,board=[],state='loading',cat='All',tk=null,amt='100',reset=false,busy=false,shown=PAGE;
 /* You buy at the asking price and sell at the bid, like a real market. */
 const buyP=(m,s)=>s===0?m.ask:100-m.bid,sellP=(m,s)=>m.closed?m.p[s]:s===0?m.bid:100-m.ask;
 const worth=p=>p.done?0:p.sh*sellP(S.mk[p.m],p.s)/100;
@@ -108,7 +108,7 @@ const botsPlay=()=>{const open=board.filter(m=>!started(m)&&m.end<S.end);if(!ope
 /* "Pick for me": fills in what you still need, from close calls, soonest first, 2 per topic at most. */
 const autoList=()=>{const have=new Set(S.pl[0].pos.map(p=>p.m)),per={},out=[];
  for(const m of board.filter(m=>!started(m)&&m.end<S.end&&!have.has(m.id)&&m.ask>=30&&m.ask<=70).sort((a,b)=>a.end-b.end)){
-  if(out.length>=MINP-count(0))break;if((per[m.t]=(per[m.t]||0)+1)<=2)out.push(m)}return out};
+  if(out.length>=Math.max(1,MINP-count(0)))break;if((per[m.t]=(per[m.t]||0)+1)<=2)out.push(m)}return out};
 const autoPick=()=>{const l=autoList();if(!l.length){S.msg='Not enough close matchups right now. Try again later.';return}
  const each=Math.min(CAP,Math.max(50,Math.ceil((MINUSE-used(0))/l.length)),Math.floor(S.pl[0].cash/l.length));
  if(each<1){S.msg="You don't have enough cash for more picks.";return}
@@ -158,9 +158,11 @@ const render=()=>{
  $('days').innerHTML=[0,1,2,3,4,5,6].map(i=>`<span class="${S.start+i*DAYMS<=Date.now()?'on':''}">${new Date(S.start+i*DAYMS).toLocaleDateString('en-US',{weekday:'short'})}</span>`).join('');
  $('go').textContent=S.phase==='over'?'New season':S.phase==='done'?`Start week ${S.week+1}`:'Update prices';
  $('chips').innerHTML=['All',...TOPICS].map(t=>`<button data-a="cat" data-v="${t}" id="c${t}" aria-pressed="${t===cat}">${t}</button>`).join('');
- $('mks').innerHTML=board.filter(m=>(cat==='All'||m.t===cat)&&!started(m)).sort((a,b)=>a.end-b.end).map(m=>`<div class="mk"><div><h3>${esc(m.q)}</h3><small>${when(m)}${Math.round(m.chg)?`, ${esc(m.o[0])} ${m.chg>0?'up':'down'} ${c(Math.abs(m.chg))} today`:''}</small></div><div class="yn">${play?[0,1].map(s=>`<button data-a="open" data-m="${m.id}" data-s="${s}" id="o${m.id}-${s}" aria-expanded="${tk?.m.id===m.id&&tk.s===s}">${esc(m.o[s])} ${c(buyP(m,s))}</button>`).join(''):''}</div>${tk?.m.id===m.id&&play?ticket():''}</div>`).join('')||'<p class="m" style="padding:16px 0">Nothing open in this topic right now. Try another one.</p>';
+ const all=board.filter(m=>(cat==='All'||m.t===cat)&&!started(m)).sort((a,b)=>a.end-b.end);
+ $('mks').innerHTML=all.slice(0,shown).map(m=>`<div class="mk"><div><h3>${esc(m.q)}</h3><small>${when(m)}${Math.round(m.chg)?`, ${esc(m.o[0])} ${m.chg>0?'up':'down'} ${c(Math.abs(m.chg))} today`:''}</small></div><div class="yn">${play?[0,1].map(s=>`<button data-a="open" data-m="${m.id}" data-s="${s}" id="o${m.id}-${s}" aria-expanded="${tk?.m.id===m.id&&tk.s===s}">${esc(m.o[s])} ${c(buyP(m,s))}</button>`).join(''):''}</div>${tk?.m.id===m.id&&play?ticket():''}</div>`).join('')||'<p class="m" style="padding:16px 0">Nothing open in this topic right now. Try another one.</p>';
+ $('more').hidden=all.length<=shown;$('more').textContent=`Show more (${all.length-shown} left)`;
  const n=count(0),u=used(0);$('need').textContent=play?(n>=MINP&&u>=MINUSE?`${n} picks, ${usd(u)} used. You've met both minimums.`:`${n} of ${MINP} picks and ${usd(u)} of ${usd(MINUSE)} used so far.`):`${n} picks made.`;
- $('auto').hidden=!play||n>=MINP;
+ $('auto').hidden=!play||S.pl[0].cash<50;$('auto').textContent=n<MINP?'Pick for me':'Pick one more for me';
  $('mine').innerHTML=S.pl[0].pos.map((p,k)=>posRow(p,k)).join('');
  $('fh').textContent=`${name(f)}'s picks`;$('theirs').innerHTML=S.pl[f].pos.map(p=>posRow(p)).join('')||'<p class="m">No picks yet.</p>';
  $('table').innerHTML=rank().map((r,k)=>`<div class="row ${r.i?'':'me'}"><span>${k+1}</span><div>${name(r.i)}<br><small>${r.w} won, ${r.l} lost${r.t?`, ${r.t} tied`:''}</small></div><span class="${cls(r.p)}">${chg(r.p)}</span></div>`).join('');
@@ -175,7 +177,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='go'){tk=null;if(!S||S.phase==='play'){refresh();return}if(S.phase==='over')newSeason();else{S.week++;newWeek()}}
  if(!S)return;
  if(a==='auto'&&S.phase==='play'){tk=null;autoPick()}
- if(a==='cat'){cat=v;tk=null}
+ if(a==='cat'){cat=v;tk=null;shown=PAGE}
+ if(a==='more')shown+=PAGE;
  if(a==='open')tk=tk&&tk.m.id===m&&tk.s===+s?null:{m:board.find(x=>x.id===m),s:+s};
  if(a==='amt')amt=v;
  if(a==='head')S.head=+v;

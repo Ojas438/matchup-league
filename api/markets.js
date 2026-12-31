@@ -1,6 +1,6 @@
 // Gets real questions and prices from Polymarket's public API. Read-only: no money, no account.
 const API = 'https://gamma-api.polymarket.com';
-const TOPICS = [['Sports', 'sports', 14], ['Culture', 'pop-culture', 7], ['Tech', 'tech', 6], ['Crypto', 'crypto', 5], ['Weather', 'weather', 5]];
+const TOPICS = [['Esports', 'esports', 12, 2], ['Sports', 'sports', 30, 4], ['Culture', 'pop-culture', 15, 2], ['Tech', 'tech', 10, 1], ['Crypto', 'crypto', 8, 1], ['Stocks', 'stocks', 8, 1], ['Weather', 'weather', 10, 1]];
 const SKIP_TAGS = ['politics', 'geopolitics', 'elections', 'us-election', 'world', 'middle-east', 'ukraine', 'trump'];
 const SKIP_WORDS = /up or down|president|election|senate|congress|\bwar\b|strike|ceasefire|killed|death|\bdie|arrest|nuclear|invade|military|affairs?\b|scandal|divorce|break ?up|pregnan|\bdating\b|\bsex|nude|epstein|assault|overdose|jail|prison/i;
 
@@ -20,12 +20,14 @@ const tidy = (m, topic) => {
     chg: cents(m.oneDayPriceChange ?? 0), end: Date.parse(m.gameStartTime ? m.gameStartTime.replace(' ', 'T').replace(/\+00$/, 'Z') : m.endDate), game: !!m.gameStartTime, closed: !!m.closed };
 };
 
-const topic = async ([label, slug, max]) => {
+const topic = async ([label, slug, max, pages]) => {
   const tag = await get('/tags/slug/' + slug), now = Date.now();
   const q = new URLSearchParams({ tag_id: tag.id, closed: 'false', order: 'volume24hr', ascending: 'false', limit: '100', include_tag: 'true',
     end_date_min: new Date(now + 18e5).toISOString(), end_date_max: new Date(now + 7 * 864e5).toISOString() });
   const best = new Map();
-  for (const raw of await get('/markets?' + q)) {
+  const got = await Promise.allSettled([...Array(pages)].map((_, i) => get('/markets?' + q + '&offset=' + i * 100)));
+  if (got[0].status === 'rejected') throw got[0].reason;
+  for (const raw of got.flatMap(g => g.value || [])) {
     const title = raw.events?.[0]?.title || '';
     if (SKIP_WORDS.test(raw.question + ' ' + title) || (raw.tags || []).some(t => SKIP_TAGS.includes(t.slug))) continue;
     const m = tidy(raw, label);
