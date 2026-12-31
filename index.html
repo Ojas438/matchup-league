@@ -56,7 +56,7 @@ aside{display:grid;gap:36px}
 <section><h2>Markets</h2><p class="m">Real questions and live prices from Polymarket, played with fake money. A 60¢ share pays $1 if you're right and nothing if you're wrong.</p>
 <div class="chips" id="chips"></div><div id="mks"></div></section>
 <aside>
-<section><h2>Your picks</h2><p class="m" id="need"></p><div id="mine"></div></section>
+<section><h2>Your picks</h2><p class="m" id="need"></p><button id="auto" data-a="auto" style="margin-top:12px">Pick for me</button><div id="mine"></div></section>
 <section><h2 id="fh"></h2><div id="theirs"></div></section>
 <section><h2>Standings</h2><div id="table"></div></section>
 <section><h2>Other games this week</h2><div id="games"></div></section>
@@ -105,6 +105,14 @@ const botsPlay=()=>{const open=board.filter(m=>!started(m)&&m.end<S.end);if(!ope
  BOTS.forEach((b,i)=>{let n=Math.min(b.picks-count(i+1),Math.ceil(b.picks/(first?2:6)));const have=new Set(S.pl[i+1].pos.map(p=>p.m));
   const opts=open.flatMap(m=>[0,1].map(s=>({m,s,v:b.score(buyP(m,s),s?-m.chg:m.chg,s)}))).sort((x,y)=>y.v-x.v);
   for(const o of opts){if(n<1||S.pl[i+1].cash<b.spend)break;if(!have.has(o.m.id)){have.add(o.m.id);buy(i+1,o.m,o.s,b.spend);n--}}})};
+/* "Pick for me": fills in what you still need, from close calls, soonest first, 2 per topic at most. */
+const autoList=()=>{const have=new Set(S.pl[0].pos.map(p=>p.m)),per={},out=[];
+ for(const m of board.filter(m=>!started(m)&&m.end<S.end&&!have.has(m.id)&&m.ask>=30&&m.ask<=70).sort((a,b)=>a.end-b.end)){
+  if(out.length>=MINP-count(0))break;if((per[m.t]=(per[m.t]||0)+1)<=2)out.push(m)}return out};
+const autoPick=()=>{const l=autoList();if(!l.length){S.msg='Not enough close matchups right now. Try again later.';return}
+ const each=Math.min(CAP,Math.max(50,Math.ceil((MINUSE-used(0))/l.length)),Math.floor(S.pl[0].cash/l.length));
+ if(each<1){S.msg="You don't have enough cash for more picks.";return}
+ l.forEach(m=>buy(0,m,Math.random()<.5?0:1,each));S.msg=`Made ${l.length} random pick${l.length===1?'':'s'} at ${usd(each)} each. Sell any you don't like.`};
 const pairs=()=>{const r=S.order.slice(1),k=S.week-1,a=[S.order[0],...r.slice(k),...r.slice(0,k)];return[0,1,2,3].map(i=>[a[i],a[7-i]])};
 const foe=()=>{const p=pairs().find(p=>p.includes(0));return p[0]===0?p[1]:p[0]};
 const newWeek=()=>{S.start=Date.now();S.end=S.start+7*DAYMS;S.phase='play';S.mk={};S.botDay='';S.fin=null;S.bonus=S.head;
@@ -152,6 +160,7 @@ const render=()=>{
  $('chips').innerHTML=['All',...TOPICS].map(t=>`<button data-a="cat" data-v="${t}" id="c${t}" aria-pressed="${t===cat}">${t}</button>`).join('');
  $('mks').innerHTML=board.filter(m=>(cat==='All'||m.t===cat)&&!started(m)).sort((a,b)=>a.end-b.end).map(m=>`<div class="mk"><div><h3>${esc(m.q)}</h3><small>${when(m)}${Math.round(m.chg)?`, ${esc(m.o[0])} ${m.chg>0?'up':'down'} ${c(Math.abs(m.chg))} today`:''}</small></div><div class="yn">${play?[0,1].map(s=>`<button data-a="open" data-m="${m.id}" data-s="${s}" id="o${m.id}-${s}" aria-expanded="${tk?.m.id===m.id&&tk.s===s}">${esc(m.o[s])} ${c(buyP(m,s))}</button>`).join(''):''}</div>${tk?.m.id===m.id&&play?ticket():''}</div>`).join('')||'<p class="m" style="padding:16px 0">Nothing open in this topic right now. Try another one.</p>';
  const n=count(0),u=used(0);$('need').textContent=play?(n>=MINP&&u>=MINUSE?`${n} picks, ${usd(u)} used. You've met both minimums.`:`${n} of ${MINP} picks and ${usd(u)} of ${usd(MINUSE)} used so far.`):`${n} picks made.`;
+ $('auto').hidden=!play||n>=MINP;
  $('mine').innerHTML=S.pl[0].pos.map((p,k)=>posRow(p,k)).join('');
  $('fh').textContent=`${name(f)}'s picks`;$('theirs').innerHTML=S.pl[f].pos.map(p=>posRow(p)).join('')||'<p class="m">No picks yet.</p>';
  $('table').innerHTML=rank().map((r,k)=>`<div class="row ${r.i?'':'me'}"><span>${k+1}</span><div>${name(r.i)}<br><small>${r.w} won, ${r.l} lost${r.t?`, ${r.t} tied`:''}</small></div><span class="${cls(r.p)}">${chg(r.p)}</span></div>`).join('');
@@ -165,6 +174,7 @@ const render=()=>{
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,v,m,s}=b.dataset,was=reset;reset=false;
  if(a==='go'){tk=null;if(!S||S.phase==='play'){refresh();return}if(S.phase==='over')newSeason();else{S.week++;newWeek()}}
  if(!S)return;
+ if(a==='auto'&&S.phase==='play'){tk=null;autoPick()}
  if(a==='cat'){cat=v;tk=null}
  if(a==='open')tk=tk&&tk.m.id===m&&tk.s===+s?null:{m:board.find(x=>x.id===m),s:+s};
  if(a==='amt')amt=v;
