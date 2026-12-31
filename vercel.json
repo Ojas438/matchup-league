@@ -1,0 +1,5 @@
+{
+  "headers": [
+    { "source": "/videos/(.*)", "headers": [{ "key": "Content-Disposition", "value": "attachment" }] }
+  ]
+}
