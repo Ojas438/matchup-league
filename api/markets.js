@@ -2,7 +2,7 @@
 const API = 'https://gamma-api.polymarket.com';
 const TOPICS = [['Sports', 'sports', 14], ['Culture', 'pop-culture', 7], ['Tech', 'tech', 6], ['Crypto', 'crypto', 5], ['Weather', 'weather', 5]];
 const SKIP_TAGS = ['politics', 'geopolitics', 'elections', 'us-election', 'world', 'middle-east', 'ukraine', 'trump'];
-const SKIP_WORDS = /up or down|president|election|senate|congress|\bwar\b|strike|ceasefire|killed|death|\bdie|arrest|nuclear|invade|military/i;
+const SKIP_WORDS = /up or down|president|election|senate|congress|\bwar\b|strike|ceasefire|killed|death|\bdie|arrest|nuclear|invade|military|affairs?\b|scandal|divorce|break ?up|pregnan|\bdating\b|\bsex|nude|epstein|assault|overdose|jail|prison/i;
 
 const get = async path => {
   const r = await fetch(API + path, { signal: AbortSignal.timeout(8000) });
